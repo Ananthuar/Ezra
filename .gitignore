@@ -1,11 +1,11 @@
-# Environment and credentials
+# Environment and secrets
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 
-# Python
+# Python environment
 .venv/
 venv/
 __pycache__/
@@ -13,7 +13,7 @@ __pycache__/
 *.pyo
 .pytest_cache/
 
-# Personal data
+# Local data and memory
 data/*
 !data/.gitkeep
 *.db
@@ -21,21 +21,18 @@ data/*
 *.sqlite
 *.sqlite3
 
-# AI model weights
+# Downloaded AI models
 *.gguf
 *.safetensors
+/models/vosk-model-*/
 
-# Temporary audio
+# Audio and logs
 *.wav
 *.mp3
-
-# Logs
 *.log
 
-# Editor files
+# Editors and operating systems
 .vscode/
 .idea/
 *.swp
-
-# Operating system
 .DS_Store
