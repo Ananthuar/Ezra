@@ -1,7 +1,5 @@
 import asyncio
-import subprocess
-import tempfile
-from pathlib import Path
+import time
 
 import edge_tts
 
@@ -14,39 +12,85 @@ class EzraSpeaker:
         self.pitch = "-5Hz"
         self.enabled = True
 
-    async def generate_audio(self, text, filename):
-        communicate = edge_tts.Communicate(
-            text=text,
-            voice=self.voice,
-            rate=self.rate,
-            pitch=self.pitch
-        )
+    async def stream_audio(self, text):
 
-        await communicate.save(str(filename))
+        process = None
+        start_time = time.monotonic()
+        first_chunk = True
+
+        try:
+
+            communicate = edge_tts.Communicate(
+                text=text,
+                voice=self.voice,
+                rate=self.rate,
+                pitch=self.pitch
+            )
+
+            process = await asyncio.create_subprocess_exec(
+                "mpv",
+                "--no-video",
+                "--really-quiet",
+                "--no-cache",
+                "--demuxer=lavf",
+                "--demuxer-lavf-format=mp3",
+                "-",
+                stdin=asyncio.subprocess.PIPE
+            )
+
+            async for chunk in communicate.stream():
+
+                if chunk["type"] == "audio":
+
+                    if first_chunk:
+
+                        elapsed = (
+                            time.monotonic() - start_time
+                        )
+
+                        print(
+                            f"First audio chunk: {elapsed:.2f}s",
+                            flush=True
+                        )
+
+                        first_chunk = False
+
+                    process.stdin.write(chunk["data"])
+
+                    await process.stdin.drain()
+
+            process.stdin.close()
+
+            await process.stdin.wait_closed()
+
+            return_code = await process.wait()
+
+            if return_code != 0:
+                raise RuntimeError(
+                    f"MPV exited with code {return_code}"
+                )
+
+        finally:
+
+            if process is not None:
+
+                if process.returncode is None:
+
+                    process.terminate()
+
+                    await process.wait()
 
     def speak(self, text):
+
         if not self.enabled or not text.strip():
             return
 
         try:
-            with tempfile.TemporaryDirectory() as directory:
-                filename = Path(directory) / "speech.mp3"
 
-                asyncio.run(
-                    self.generate_audio(text, filename)
-                )
-
-                subprocess.run(
-                    [
-                        "mpv",
-                        "--no-video",
-                        "--really-quiet",
-                        str(filename)
-                    ],
-                    check=True
-                )
+            asyncio.run(self.stream_audio(text))
 
         except Exception as error:
+
             print(f"Voice error: {error}")
 
     def enable(self):
