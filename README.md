@@ -1,44 +1,47 @@
 # EZRA
 
-### Knowledgeable Helper
+**Knowledgeable Helper**
 
-Ezra is a personal AI assistant inspired by JARVIS,
-designed to provide intelligent assistance, natural voice
-interaction, persistent memory, and device automation.
+A personal AI assistant inspired by JARVIS, designed to be calm,
+intelligent, respectful, and helpful.
 
-Ezra is designed to be calm, wise, friendly, and respectful.
-
-## Project Vision
-
-Build a powerful personal AI assistant with a zero-cost
-development approach, accessible from Linux and Android.
+Ezra aims to provide natural voice interaction, persistent memory,
+device automation, and proactive assistance with a zero-cost
+development approach.
 
 ## Current Features
 
-- Cloud AI intelligence powered by Groq
-- Optional local intelligence through Ollama
+- Cloud-based AI intelligence using Groq
+- Optional local intelligence using Ollama
 - Persistent memory using SQLite
-- Natural voice output using Edge TTS
-- Speech recognition using Whisper
-- WebRTC Voice Activity Detection
-- Adaptive background noise detection
-- Continuous hands-free conversation
-- Text and voice interaction modes
-- Command-line interface
+- Natural British English voice
+- Streaming audio playback
+- Voice recognition using Whisper
+- Adaptive microphone noise calibration
+- Automatic speech and silence detection
+- Continuous voice conversations
+- Offline "Hey Ezra" wake-word detection
+- Hands-free standby mode
+- Indian English speech model
+- Text-based interaction
+- Online and offline intelligence switching
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Programming Language | Python |
-| Cloud Intelligence | Groq |
-| Local Intelligence | Ollama |
-| Database | SQLite |
-| Speech Recognition | Whisper |
-| Text to Speech | Edge TTS |
-| Voice Detection | WebRTC VAD |
-| Audio Input | SoundDevice |
-| Audio Playback | MPV |
+| Programming language | Python |
+| Cloud intelligence | Groq |
+| Local intelligence | Ollama |
+| Memory | SQLite |
+| Speech recognition | Whisper |
+| Voice generation | Edge TTS |
+| Audio playback | MPV |
+| Voice activity detection | WebRTC VAD |
+| Wake-word recognition | Vosk |
+| Microphone input | SoundDevice |
+| Backend framework | FastAPI (planned) |
+| Target platforms | Linux and Android |
 
 ## Project Structure
 
@@ -49,9 +52,17 @@ Project_Ezra/
 │   └── fonts/
 ├── backend/
 │   ├── core/
+│   │   ├── brain.py
+│   │   └── personality.py
 │   ├── memory/
+│   │   └── database.py
 │   ├── tools/
 │   ├── voice/
+│   │   ├── speaker.py
+│   │   ├── listener.py
+│   │   ├── conversation.py
+│   │   ├── wakeword.py
+│   │   └── standby.py
 │   └── main.py
 ├── frontend/
 ├── models/
@@ -65,50 +76,79 @@ Project_Ezra/
 
 ## Installation
 
-### Prerequisites
-
-- Python 3
-- Git
-- PortAudio
-- MPV
-- Groq API key
-- Ollama (optional)
-
-### Setup on Arch Linux
-
-Install system dependencies:
+### 1. Clone the repository
 
 ```bash
-sudo pacman -S --needed python git portaudio mpv
+git clone https://github.com/Ananthuar/Ezra.git
+cd Ezra
 ```
 
-Create a virtual environment:
+### 2. Install system dependencies (Arch Linux)
+
+```bash
+sudo pacman -S --needed python python-pip mpv portaudio wget unzip
+```
+
+### 3. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment (Fish shell):
+For Fish shell:
 
 ```fish
 source .venv/bin/activate.fish
 ```
 
-Install Python dependencies:
+For Bash:
+
+```bash
+source .venv/bin/activate
+```
+
+### 4. Install Python dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Create the environment configuration:
+### 5. Configure environment variables
 
 ```bash
 cp .env.example .env
+chmod 600 .env
 ```
 
-Add your Groq API key to the `.env` file.
+Open `.env` and configure:
 
-### Run Ezra
+```dotenv
+GROQ_API_KEY=
+AI_PROVIDER=groq
+GROQ_MODEL=openai/gpt-oss-120b
+OLLAMA_MODEL=ezra
+```
+
+Generate a free Groq API key at:
+
+https://console.groq.com/keys
+
+Add the key only to your local `.env` file.
+
+### 6. Download the wake-word model
+
+```bash
+mkdir -p models data
+cd models
+wget https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip
+unzip vosk-model-small-en-in-0.4.zip
+rm vosk-model-small-en-in-0.4.zip
+cd ..
+```
+
+The downloaded model is excluded from Git version control.
+
+### 7. Run Ezra
 
 ```bash
 python -m backend.main
@@ -118,57 +158,120 @@ python -m backend.main
 
 | Command | Description |
 |---|---|
-| /help | Display available commands |
-| /status | Display system status |
-| /listen | Record a single voice message |
-| /voice | Start continuous voice mode |
-| /mute | Disable voice output |
-| /unmute | Enable voice output |
-| /remember TEXT | Save a memory |
-| /memories | Display saved memories |
-| /forget ID | Delete a memory |
-| /clear | Clear conversation history |
-| /online | Select Groq intelligence |
-| /offline | Select Ollama intelligence |
-| /exit | Exit Ezra |
+| `/help` | Display available commands |
+| `/status` | Display system information |
+| `/listen` | Listen to a single voice command |
+| `/voice` | Start continuous voice conversation |
+| `/standby` | Enable hands-free wake-word mode |
+| `/mute` | Disable voice output |
+| `/unmute` | Enable voice output |
+| `/remember TEXT` | Save information |
+| `/memories` | Display saved memories |
+| `/forget ID` | Delete a saved memory |
+| `/clear` | Clear conversation history |
+| `/online` | Switch to Groq intelligence |
+| `/offline` | Switch to Ollama intelligence |
+| `/exit` | Exit Ezra |
+| `/bye` | Exit Ezra |
 
-Say "Stop listening" to exit continuous voice mode.
+## Hands-Free Mode
+
+Start Ezra and enter:
+
+```text
+/standby
+```
+
+Say:
+
+> Hey Ezra
+
+Ezra responds:
+
+> Yes, sir?
+
+You can now have a continuous voice conversation.
+
+To return to standby, say:
+
+- Stop listening
+- Go to sleep
+- Go to standby
+
+Say "Hey Ezra" again to reactivate the assistant.
+
+Press Ctrl+C to return to text mode.
+
+## Offline Wake-Word Detection
+
+Ezra uses the Vosk Indian English speech model with
+grammar-constrained recognition.
+
+The wake phrase is processed locally without transmitting
+standby microphone audio to external services.
+
+Recognition is restricted to the activation phrase with
+unknown-speech handling and confidence filtering.
+
+## Privacy and Security
+
+- API keys are stored in a local `.env` file.
+- Secrets and local memory databases are excluded from Git.
+- Wake-word recognition runs locally.
+- Online AI requests and relevant saved memories are sent to Groq.
+- Recorded conversation audio is sent to Groq for transcription.
+- Response text is sent to Microsoft's speech service for voice output.
+- Local memory is stored using SQLite and is not encrypted.
+- Ollama provides optional offline AI intelligence.
+- Full offline voice interaction is not yet implemented.
+
+Never commit API keys or other sensitive information.
 
 ## Development Roadmap
 
-- [x] Identity and branding
-- [x] Cloud AI integration
-- [x] Local AI integration
+- [x] Assistant identity and branding
+- [x] Cloud AI intelligence
+- [x] Optional local AI intelligence
 - [x] Persistent memory
 - [x] Natural voice output
 - [x] Speech recognition
 - [x] Automatic silence detection
 - [x] Continuous voice conversation
-- [ ] Voice latency optimization
-- [ ] Wake-word detection
-- [ ] Offline voice processing
-- [ ] Laptop automation
-- [ ] Proactive assistance
+- [x] Streaming voice playback
+- [x] Offline wake-word detection
+- [x] Hands-free standby mode
+- [ ] Malayalam speech recognition
+- [ ] Malayalam voice output
+- [ ] Automatic language switching
+- [ ] Linux device automation
+- [ ] Tool execution and permission management
+- [ ] Proactive intelligence
+- [ ] Background service
 - [ ] Graphical user interface
 - [ ] Android integration
+- [ ] Cross-device synchronization
+- [ ] Fully offline voice interaction
 
-## Privacy and Security
+## Development Philosophy
 
-- API credentials are stored in a local environment file.
-- Personal memories are stored in a local SQLite database.
-- Online AI requests and speech recordings are processed by Groq.
-- Online AI requests may include saved memories.
-- Voice synthesis uses Microsoft's online speech service.
-- Local intelligence is available through Ollama.
-- Local intelligence mode does not currently make voice
-  processing fully offline.
+Ezra is built around the following principles:
+
+- Zero-cost development
+- Privacy-conscious architecture
+- Modular and maintainable code
+- Natural human interaction
+- User-controlled automation
+- Multilingual accessibility
 
 ## Project Status
 
-Ezra is currently under active development.
+Actively under development.
 
-The project aims to use free tools and services.
-Third-party services may impose usage limits.
+Ezra currently operates as a terminal-based personal AI
+assistant with voice interaction and hands-free activation.
+
+Free external services may have usage limits or change
+their availability.
 
 ---
 
