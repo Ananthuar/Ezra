@@ -4,6 +4,7 @@ import time
 class EzraConversation:
 
     def __init__(self, brain, speaker, listener):
+
         self.brain = brain
         self.speaker = speaker
         self.listener = listener
@@ -14,16 +15,26 @@ class EzraConversation:
             "stop voice mode",
             "exit voice mode",
             "return to text mode",
-            "goodbye ezra"
+            "goodbye ezra",
+            "go to sleep",
+            "standby",
+            "go to standby"
         }
 
-    def start(self):
+    def start(self, from_standby=False):
 
-        print("\nEzra: Voice mode activated.")
+        if from_standby:
 
-        self.speaker.speak(
-            "Voice mode activated. I am listening, sir."
-        )
+            print("\nEzra: Yes, sir?")
+            self.speaker.speak("Yes, sir?")
+
+        else:
+
+            print("\nEzra: Voice mode activated.")
+
+            self.speaker.speak(
+                "Voice mode activated. I am listening, sir."
+            )
 
         try:
 
@@ -32,6 +43,7 @@ class EzraConversation:
                 question = self.listener.listen()
 
                 if not question:
+
                     time.sleep(0.5)
                     continue
 
@@ -42,13 +54,23 @@ class EzraConversation:
 
                 if command in self.stop_commands:
 
-                    print("Ezra: Returning to text mode.")
+                    if from_standby:
 
-                    self.speaker.speak(
-                        "Returning to text mode, sir."
-                    )
+                        print("Ezra: Returning to standby.")
 
-                    break
+                        self.speaker.speak(
+                            "Returning to standby, sir."
+                        )
+
+                    else:
+
+                        print("Ezra: Returning to text mode.")
+
+                        self.speaker.speak(
+                            "Returning to text mode, sir."
+                        )
+
+                    return
 
                 try:
 
@@ -67,5 +89,8 @@ class EzraConversation:
                     )
 
         except KeyboardInterrupt:
+
+            if from_standby:
+                raise
 
             print("\nEzra: Voice mode stopped.")

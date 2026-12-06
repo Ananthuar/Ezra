@@ -1,61 +1,61 @@
 from backend.core.brain import EzraBrain
+
 from backend.core.personality import (
     NAME,
     TAGLINE,
     VERSION,
     get_greeting
 )
+
 from backend.voice.speaker import EzraSpeaker
 from backend.voice.listener import EzraListener
 from backend.voice.conversation import EzraConversation
+from backend.voice.standby import EzraStandby
 
 
-GOLD = "\033[38;5;178m"
+GOLD = "\033[38;2;197;161;90m"
 RESET = "\033[0m"
 
 
 def show_banner():
 
-    print(f"""{GOLD}
+    print(GOLD)
 
-    ███████ ███████ ██████   █████
-    ██         ███  ██   ██ ██   ██
-    █████     ███   ██████  ███████
-    ██       ███    ██   ██ ██   ██
-    ███████ ███████ ██   ██ ██   ██
+    print(r"""
+    ███████╗███████╗██████╗  █████╗
+    ██╔════╝╚══███╔╝██╔══██╗██╔══██╗
+    █████╗    ███╔╝ ██████╔╝███████║
+    ██╔══╝   ███╔╝  ██╔══██╗██╔══██║
+    ███████╗███████╗██║  ██║██║  ██║
+    ╚══════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝
+    """)
 
-    {TAGLINE}
-    Version {VERSION}
+    print(f"    {TAGLINE}")
+    print(f"    Version {VERSION}")
 
-    {RESET}""")
+    print(RESET)
 
 
 def show_help():
 
     print("""
-Available commands
-────────────────────────────────────────────
+Available commands:
 
 /help           Show available commands
 /status         Show system status
-
-/listen         Record a single voice message
+/listen         Listen to one voice command
 /voice          Start continuous voice mode
+/standby        Enable hands-free wake-word mode
 /mute           Disable voice output
 /unmute         Enable voice output
-
-/remember TEXT  Save permanent memory
-/memories       Display saved memories
+/remember TEXT  Save information
+/memories       Show saved memories
 /forget ID      Delete a saved memory
-/clear          Clear temporary conversation
-
-/online         Switch to Groq
-/offline        Switch to Ollama
-
+/clear          Clear conversation history
+/online         Use Groq intelligence
+/offline        Use Ollama intelligence
 /exit           Exit Ezra
 /bye            Exit Ezra
-
-────────────────────────────────────────────
 """)
 
 
@@ -71,16 +71,22 @@ def main():
         listener
     )
 
+    standby = EzraStandby(
+        speaker,
+        conversation
+    )
+
     show_banner()
 
-    print(f"Provider: {brain.provider.upper()}")
+    print(f"Provider: {brain.provider}")
     print(f"Saved memories: {len(brain.memory.recall())}")
-    print("Type /help for available commands.\n")
 
     greeting = get_greeting()
 
-    print(f"{GOLD}{NAME}:{RESET} {greeting}")
+    print(f"\n{NAME}: {greeting}")
     speaker.speak(greeting)
+
+    print("\nType /help for available commands.")
 
     while True:
 
@@ -93,63 +99,61 @@ def main():
 
             command = question.lower()
 
-            # Exit Ezra
-            if command in ("/exit", "/bye"):
+            if command in {"/exit", "/bye"}:
 
-                farewell = "Goodbye, sir. Have a pleasant day."
+                farewell = "Goodbye, sir."
 
-                print(f"{GOLD}{NAME}:{RESET} {farewell}")
+                print(f"{NAME}: {farewell}")
                 speaker.speak(farewell)
 
                 break
 
-            # Help
-            if command == "/help":
+            elif command == "/help":
 
                 show_help()
                 continue
 
-            # System status
-            if command == "/status":
+            elif command == "/status":
 
-                voice_status = (
-                    "Enabled" if speaker.enabled
-                    else "Disabled"
+                print("\nEZRA SYSTEM STATUS")
+                print("------------------")
+
+                print(f"Version: {VERSION}")
+                print(f"Provider: {brain.provider}")
+
+                print(
+                    f"Saved memories: "
+                    f"{len(brain.memory.recall())}"
                 )
 
-                print(f"""
-EZRA SYSTEM STATUS
-────────────────────────────────
-Version:        {VERSION}
-AI Provider:    {brain.provider.upper()}
-Saved Memories: {len(brain.memory.recall())}
-Voice Output:   {voice_status}
-Input Mode:     Text
-Speech Engine:  Groq Whisper
-Voice Engine:   Edge TTS
-────────────────────────────────
-""")
+                print(
+                    f"Voice output: "
+                    f"{'Enabled' if speaker.enabled else 'Disabled'}"
+                )
+
+                print("Input mode: Text")
+                print("Speech recognition: Groq Whisper")
+                print("Voice engine: Edge TTS")
+                print("Wake-word engine: Vosk Indian English")
+                print("Wake phrase: Hey Ezra")
 
                 continue
 
-            # Single voice message
-            if command == "/listen":
+            elif command == "/listen":
 
                 question = listener.listen()
 
                 if not question:
                     continue
 
-                print(f"You (voice): {question}")
+                print(f"You: {question}")
 
-            # Continuous voice mode
             elif command == "/voice":
 
                 if not speaker.enabled:
 
                     print(
-                        "Ezra: Voice output is muted. "
-                        "Use /unmute first."
+                        "Enable voice output using /unmute."
                     )
 
                     continue
@@ -157,51 +161,58 @@ Voice Engine:   Edge TTS
                 conversation.start()
                 continue
 
-            # Disable voice output
+            elif command == "/standby":
+
+                if not speaker.enabled:
+
+                    print(
+                        "Enable voice output using /unmute."
+                    )
+
+                    continue
+
+                standby.start()
+                continue
+
             elif command == "/mute":
 
                 speaker.disable()
+                print("Voice output disabled.")
 
-                print("Ezra: Voice output disabled.")
                 continue
 
-            # Enable voice output
             elif command == "/unmute":
 
                 speaker.enable()
+                print("Voice output enabled.")
 
-                message = "Voice output enabled, sir."
-
-                print(f"Ezra: {message}")
-                speaker.speak(message)
+                speaker.speak(
+                    "Voice output enabled, sir."
+                )
 
                 continue
 
-            # Switch to online intelligence
             elif command == "/online":
 
                 brain.switch_provider("groq")
+                print("Switched to online intelligence.")
 
-                print("Ezra: Groq intelligence activated.")
                 continue
 
-            # Switch to offline intelligence
             elif command == "/offline":
 
                 brain.switch_provider("ollama")
+                print("Switched to offline intelligence.")
 
-                print("Ezra: Ollama intelligence selected.")
                 continue
 
-            # Clear temporary conversation
             elif command == "/clear":
 
                 brain.clear_memory()
+                print("Conversation history cleared.")
 
-                print("Ezra: Conversation history cleared.")
                 continue
 
-            # Save permanent memory
             elif command.startswith("/remember "):
 
                 content = question[len("/remember "):].strip()
@@ -209,40 +220,26 @@ Voice Engine:   Edge TTS
                 if content:
 
                     brain.memory.remember(content)
-
-                    print("Ezra: Memory saved successfully.")
-
-                else:
-
-                    print("Usage: /remember TEXT")
+                    print("Memory saved.")
 
                 continue
 
-            elif command == "/remember":
-
-                print("Usage: /remember TEXT")
-                continue
-
-            # Display permanent memories
             elif command == "/memories":
 
                 memories = brain.memory.recall()
 
                 if not memories:
 
-                    print("Ezra: No saved memories.")
+                    print("No saved memories.")
 
                 else:
 
-                    print("\nSaved memories:")
-
                     for memory_id, content in memories:
 
-                        print(f"[{memory_id}] {content}")
+                        print(f"{memory_id}. {content}")
 
                 continue
 
-            # Delete permanent memory
             elif command.startswith("/forget "):
 
                 try:
@@ -254,12 +251,11 @@ Voice Engine:   Edge TTS
                     if brain.memory.forget(memory_id):
 
                         brain.clear_memory()
-
-                        print("Ezra: Memory deleted.")
+                        print("Memory deleted.")
 
                     else:
 
-                        print("Ezra: Memory not found.")
+                        print("Memory not found.")
 
                 except ValueError:
 
@@ -267,37 +263,29 @@ Voice Engine:   Edge TTS
 
                 continue
 
-            elif command == "/forget":
-
-                print("Usage: /forget ID")
-                continue
-
-            # Unknown command
             elif command.startswith("/"):
 
-                print(
-                    "Ezra: Unknown command. "
-                    "Type /help for assistance."
-                )
+                print("Unknown command. Type /help.")
 
                 continue
 
-            # Normal AI conversation
             response = brain.ask(question)
 
-            print(f"\n{GOLD}{NAME}:{RESET} {response}")
+            print(f"{NAME}: {response}")
 
             speaker.speak(response)
 
         except (KeyboardInterrupt, EOFError):
 
-            print("\nEzra: Shutting down. Goodbye, sir.")
+            print("\nEzra: Goodbye, sir.")
             break
 
         except Exception as error:
 
-            print(f"\nEzra: System error: {error}")
+            print(f"Error: {error}")
 
 
 if __name__ == "__main__":
+
     main()
+
